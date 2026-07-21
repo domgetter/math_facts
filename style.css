@@ -1,0 +1,342 @@
+:root {
+  --bg: #f0f4f8;
+  --card-bg: #ffffff;
+  --accent: #3b82f6;
+  --accent-dark: #2563eb;
+  --text: #1e293b;
+  --muted: #64748b;
+  --correct: #16a34a;
+  --wrong: #dc2626;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.card {
+  background: var(--card-bg);
+  padding: 2.5rem 3rem;
+  border-radius: 1rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  text-align: center;
+  width: min(90vw, 420px);
+}
+
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: 1.4rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.scoreboard {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.95rem;
+  color: var(--muted);
+  margin-bottom: 1.5rem;
+}
+
+.scoreboard strong {
+  color: var(--text);
+}
+
+.problem {
+  font-size: 3.5rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 1.5rem;
+}
+
+.times {
+  color: var(--accent);
+  margin: 0 0.3em;
+}
+
+#answer-form {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+#answer {
+  flex: 1;
+  font-size: 1.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 0.5rem;
+  text-align: center;
+  width: 100%;
+  min-width: 0;
+}
+
+#answer:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Hide number input spinners */
+#answer::-webkit-outer-spin-button,
+#answer::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+#answer {
+  -moz-appearance: textfield;
+}
+
+button {
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 0.6rem 1.4rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+button:hover {
+  background: var(--accent-dark);
+}
+
+button.secondary {
+  background: #e2e8f0;
+  color: var(--text);
+}
+
+button.secondary:hover {
+  background: #cbd5e1;
+}
+
+button.link-btn {
+  background: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.3rem 0.5rem;
+  text-decoration: underline;
+}
+
+button.link-btn:hover {
+  background: none;
+  color: var(--wrong);
+}
+
+.controls {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+/* Insta-mode toggle switch */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-track {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  background: #cbd5e1;
+  border-radius: 999px;
+  transition: background 0.15s ease;
+  flex: 0 0 auto;
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease;
+}
+
+.toggle input:checked + .toggle-track {
+  background: var(--accent);
+}
+
+.toggle input:checked + .toggle-track .toggle-thumb {
+  transform: translateX(18px);
+}
+
+.toggle input:focus-visible + .toggle-track {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 2px;
+}
+
+.toggle input:checked ~ .toggle-text {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.feedback {
+  min-height: 1.5rem;
+  margin: 1.25rem 0 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.feedback.correct {
+  color: var(--correct);
+}
+
+.feedback.wrong {
+  color: var(--wrong);
+}
+
+/* Results view */
+#results h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+}
+
+.view-toggle {
+  display: inline-flex;
+  gap: 0;
+  margin: 0 0 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.view-toggle .view-mode {
+  background: #fff;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.45rem 1.1rem;
+  border: none;
+  border-radius: 0;
+}
+
+.view-toggle .view-mode:hover {
+  background: #f1f5f9;
+}
+
+.view-toggle .view-mode.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.round-summary {
+  margin: 0 0 0.4rem;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.round-summary:empty {
+  display: none;
+}
+
+.results-summary {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.card.wide {
+  width: min(96vw, 760px);
+}
+
+.grid-wrap {
+  overflow-x: auto;
+  margin-bottom: 1.5rem;
+}
+
+.results-grid {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  min-width: 560px;
+  margin: 0 auto;
+}
+
+.results-grid th,
+.results-grid td {
+  border: 1px solid #cbd5e1;
+  text-align: center;
+  height: 44px;
+  padding: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.results-grid th {
+  background: #f1f5f9;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.results-grid th.corner {
+  background: #e2e8f0;
+}
+
+.results-grid td {
+  background: #ffffff;
+  color: var(--text);
+  line-height: 1.1;
+}
+
+.cell-product {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.results-grid td.asked .cell-product {
+  color: rgba(0, 0, 0, 0.7);
+  font-weight: 700;
+}
+
+/* Sub-second: shining gold. A metallic gold base with a lighter
+   diagonal band swept across the middle to read as a shine. */
+.results-grid td.gold-cell {
+  background: linear-gradient(
+    120deg,
+    #d9a520 0%,
+    #f0c53c 34%,
+    #fff6c2 50%,
+    #f0c53c 66%,
+    #d9a520 100%
+  );
+  box-shadow: inset 0 0 0 1px rgba(180, 130, 10, 0.55);
+}
+
+.cell-time {
+  display: block;
+  font-size: 0.65rem;
+  color: rgba(0, 0, 0, 0.65);
+}
