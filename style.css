@@ -19,9 +19,16 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 1.5rem;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
   color: var(--text);
+}
+
+/* The stage shrinks to the card's width and is centered by the body,
+   so the card sits at screen center regardless of the filter panel. */
+.layout {
+  position: relative;
 }
 
 .card {
@@ -31,6 +38,86 @@ body {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
   text-align: center;
   width: min(90vw, 420px);
+}
+
+/* Anchored to the card's right edge and taken out of flow, so showing
+   or hiding it never moves the card or results panel. */
+.factor-filter {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 1.25rem);
+  background: var(--card-bg);
+  border-radius: 1rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  padding: 1.25rem 1.4rem;
+  width: 190px;
+  text-align: center;
+}
+
+/* Not enough room to sit alongside — stack it under the card instead. */
+@media (max-width: 760px) {
+  .factor-filter {
+    position: static;
+    width: min(90vw, 300px);
+    margin: 1.25rem auto 0;
+  }
+}
+
+.factor-filter h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.factor-hint {
+  margin: 0 0 1rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.factor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.factor-btn {
+  padding: 0.5rem 0;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 0.5rem;
+  background: #e2e8f0;
+  color: var(--text);
+  border: 2px solid transparent;
+}
+
+.factor-btn:hover {
+  background: #cbd5e1;
+}
+
+.factor-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.factor-btn.active:hover {
+  background: var(--accent-dark);
+}
+
+.factor-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.factor-warning {
+  margin: 0.6rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--wrong);
 }
 
 h1 {

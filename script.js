@@ -7,6 +7,7 @@
   const STORAGE_KEY = "mathFactsPersonalBest";
   const RECENT_KEY = "mathFactsRecent";
   const INSTA_KEY = "mathFactsInstaMode";
+  const FACTORS_KEY = "mathFactsFactors";
   const DAY_MS = 24 * 60 * 60 * 1000;
 
   const factorAEl = document.getElementById("factor-a");
@@ -31,6 +32,11 @@
   const all144Buttons = document.querySelectorAll(".all-144-btn");
   const resetButtons = document.querySelectorAll(".reset-stats-btn");
   const viewResultsButtons = document.querySelectorAll(".view-results-btn");
+  const filterEl = document.getElementById("factor-filter");
+  const factorGridEl = document.getElementById("factor-grid");
+  const factorAllEl = document.getElementById("factor-all");
+  const factorClearEl = document.getElementById("factor-clear");
+  const factorWarningEl = document.getElementById("factor-warning");
 
   let currentA = 1;
   let currentB = 1;
@@ -56,6 +62,85 @@
 
   // Which grid the results page currently shows: "all" or "24h".
   let currentMode = "all";
+
+  // Factors (1..12) the player has enabled. A fact a×b is asked only if
+  // a or b is selected. Persisted across sessions.
+  let selectedFactors = loadFactors();
+
+  function loadFactors() {
+    try {
+      const raw = window.localStorage.getItem(FACTORS_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          const set = new Set(arr.filter(function (n) { return n >= MIN && n <= MAX; }));
+          if (set.size) return set;
+        }
+      }
+    } catch (e) {
+      /* fall through to default */
+    }
+    const all = new Set();
+    for (let n = MIN; n <= MAX; n++) all.add(n);
+    return all;
+  }
+
+  function saveFactors() {
+    try {
+      window.localStorage.setItem(
+        FACTORS_KEY,
+        JSON.stringify(Array.from(selectedFactors))
+      );
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  // All facts a×b (1..12) where a or b is an enabled factor.
+  function allowedPairs() {
+    const list = [];
+    for (let a = MIN; a <= MAX; a++) {
+      for (let b = MIN; b <= MAX; b++) {
+        if (selectedFactors.has(a) || selectedFactors.has(b)) {
+          list.push({ a: a, b: b });
+        }
+      }
+    }
+    return list;
+  }
+
+  function renderFactorButtons() {
+    factorGridEl.innerHTML = "";
+    for (let n = MIN; n <= MAX; n++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "factor-btn" + (selectedFactors.has(n) ? " active" : "");
+      btn.textContent = n;
+      btn.dataset.n = n;
+      btn.addEventListener("click", function () {
+        const num = Number(btn.dataset.n);
+        if (selectedFactors.has(num)) {
+          selectedFactors.delete(num);
+        } else {
+          selectedFactors.add(num);
+        }
+        btn.classList.toggle("active");
+        factorWarningEl.hidden = true;
+        saveFactors();
+      });
+      factorGridEl.appendChild(btn);
+    }
+  }
+
+  // Returns true if at least one factor is selected; otherwise warns.
+  function ensureFactors() {
+    if (selectedFactors.size === 0) {
+      factorWarningEl.hidden = false;
+      return false;
+    }
+    factorWarningEl.hidden = true;
+    return true;
+  }
 
   function loadPersonalBest() {
     try {
@@ -111,10 +196,6 @@
     return map;
   }
 
-  function randomFactor() {
-    return Math.floor(Math.random() * (MAX - MIN + 1)) + MIN;
-  }
-
   // Fisher-Yates in place.
   function shuffle(arr) {
     for (let i = arr.length - 1; i > 0; i--) {
@@ -126,16 +207,29 @@
     return arr;
   }
 
-  // 20 independently-random questions (duplicates allowed).
+  // 20 questions sampled (with replacement) from the enabled facts,
+  // never repeating the same fact twice in a row.
   function buildNormalList() {
+    const pool = allowedPairs();
     const list = [];
+    let prev = null;
     for (let i = 0; i < NORMAL_QUESTIONS; i++) {
-      list.push({ a: randomFactor(), b: randomFactor() });
+      let pick;
+      if (pool.length === 1) {
+        pick = pool[0]; // only one option — repeat is unavoidable
+      } else {
+        do {
+          pick = pool[Math.floor(Math.random() * pool.length)];
+        } while (prev && pick.a === prev.a && pick.b === prev.b);
+      }
+      list.push(pick);
+      prev = pick;
     }
     return list;
   }
 
   // Every one of the 144 facts exactly once, in random order.
+  // Ignores the factor filter — "All 144" always means all 144.
   function buildAll144List() {
     const list = [];
     for (let a = MIN; a <= MAX; a++) {
@@ -180,6 +274,7 @@
     updateProgress();
 
     resultsEl.hidden = true;
+    filterEl.hidden = true;
     cardEl.classList.remove("wide");
     gameEl.hidden = false;
     answerEl.hidden = false;
@@ -190,10 +285,12 @@
   }
 
   function startNormal() {
+    if (!ensureFactors()) return;
     startRound(buildNormalList());
   }
 
   function startAll144() {
+    // All 144 ignores the factor filter entirely.
     startRound(buildAll144List());
   }
 
@@ -317,6 +414,7 @@
     applyMode(currentMode);
     cardEl.classList.add("wide");
     resultsEl.hidden = false;
+    filterEl.hidden = false;
   }
 
   // Show the results grid on demand (all-time bests), independent of
@@ -328,6 +426,7 @@
     applyMode(currentMode);
     cardEl.classList.add("wide");
     resultsEl.hidden = false;
+    filterEl.hidden = false;
   }
 
   function resetStats() {
@@ -424,6 +523,20 @@
     }
     answerEl.focus();
   });
+
+  factorAllEl.addEventListener("click", function () {
+    selectedFactors = new Set();
+    for (let n = MIN; n <= MAX; n++) selectedFactors.add(n);
+    factorWarningEl.hidden = true;
+    saveFactors();
+    renderFactorButtons();
+  });
+  factorClearEl.addEventListener("click", function () {
+    selectedFactors = new Set();
+    saveFactors();
+    renderFactorButtons();
+  });
+  renderFactorButtons();
 
   playAgainEl.addEventListener("click", startNormal);
   all144Buttons.forEach(function (b) {

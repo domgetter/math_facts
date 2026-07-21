@@ -7,7 +7,8 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="card">
+  <div class="layout">
+    <main class="card">
     <h1>Multiplication Practice</h1>
 
     <div class="scoreboard">
@@ -66,7 +67,19 @@
         <button type="button" class="link-btn reset-stats-btn">Reset stats</button>
       </div>
     </div>
-  </main>
+    </main>
+
+    <aside class="factor-filter" id="factor-filter">
+      <h3>Practice numbers</h3>
+      <p class="factor-hint">A fact is asked if its number is selected.</p>
+      <div class="factor-grid" id="factor-grid"></div>
+      <div class="factor-actions">
+        <button type="button" class="link-btn" id="factor-all">All</button>
+        <button type="button" class="link-btn" id="factor-clear">Clear</button>
+      </div>
+      <p class="factor-warning" id="factor-warning" hidden>Select at least one number.</p>
+    </aside>
+  </div>
 
   <script src="script.js"></script>
 </body>
