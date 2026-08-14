@@ -45,7 +45,6 @@
           <span class="toggle-track"><span class="toggle-thumb"></span></span>
           <span class="toggle-text">Insta-mode</span>
         </label>
-        <button type="button" class="link-btn reset-stats-btn">Reset stats</button>
         <button type="button" class="link-btn view-results-btn">View results page</button>
       </div>
     </div>
@@ -53,8 +52,9 @@
     <div id="results" hidden>
       <h2 id="results-heading">Results</h2>
       <div class="view-toggle" id="view-toggle">
+        <button type="button" class="view-mode" data-mode="round">This round</button>
+        <button type="button" class="view-mode" data-mode="8h">Last 8h</button>
         <button type="button" class="view-mode active" data-mode="all">All-time</button>
-        <button type="button" class="view-mode" data-mode="24h">Last 24h</button>
       </div>
       <p class="round-summary" id="round-summary"></p>
       <p class="results-summary" id="results-summary"></p>
@@ -64,7 +64,8 @@
       <div class="controls">
         <button type="button" id="play-again">Play again</button>
         <button type="button" class="secondary all-144-btn">All 144</button>
-        <button type="button" class="link-btn reset-stats-btn">Reset stats</button>
+        <button type="button" class="link-btn reset-stats-btn" data-reset="8h">Reset Last 8h</button>
+        <button type="button" class="link-btn reset-stats-btn" data-reset="all">Reset All-time</button>
       </div>
     </div>
     </main>

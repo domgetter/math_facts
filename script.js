@@ -8,7 +8,7 @@
   const RECENT_KEY = "mathFactsRecent";
   const INSTA_KEY = "mathFactsInstaMode";
   const FACTORS_KEY = "mathFactsFactors";
-  const DAY_MS = 24 * 60 * 60 * 1000;
+  const RECENT_WINDOW_MS = 8 * 60 * 60 * 1000;
 
   const factorAEl = document.getElementById("factor-a");
   const factorBEl = document.getElementById("factor-b");
@@ -56,11 +56,11 @@
   // and page reloads. Loaded once at startup.
   const personalBest = loadPersonalBest();
 
-  // Rolling log of individual answers within the last 24h, each
-  // { a, b, ms, t }. Used to compute the "Last 24h" best per cell.
+  // Rolling log of individual answers within the last 8h, each
+  // { a, b, ms, t }. Used to compute the "Last 8h" best per cell.
   let recentLog = loadRecent();
 
-  // Which grid the results page currently shows: "all" or "24h".
+  // Which grid the results page currently shows: "all", "8h" or "round".
   let currentMode = "all";
 
   // Factors (1..12) the player has enabled. A fact a×b is asked only if
@@ -160,7 +160,7 @@
   }
 
   function pruneRecent(arr) {
-    const cutoff = Date.now() - DAY_MS;
+    const cutoff = Date.now() - RECENT_WINDOW_MS;
     return arr.filter(function (r) {
       return r.t >= cutoff;
     });
@@ -183,17 +183,22 @@
     }
   }
 
-  // Best (minimum) ms per cell among answers in the last 24h.
-  function recentBestMap() {
-    recentLog = pruneRecent(recentLog);
+  // Best (minimum) ms per cell across a list of { a, b, ms } records.
+  function bestMap(records) {
     const map = {};
-    recentLog.forEach(function (r) {
+    records.forEach(function (r) {
       const key = r.a + "x" + r.b;
       if (!(key in map) || r.ms < map[key]) {
         map[key] = r.ms;
       }
     });
     return map;
+  }
+
+  // Best per cell among answers in the last 8h.
+  function recentBestMap() {
+    recentLog = pruneRecent(recentLog);
+    return bestMap(recentLog);
   }
 
   // Fisher-Yates in place.
@@ -302,16 +307,16 @@
   // Note: sub-second (< 1.0s) is handled separately as a gold cell.
   function colorForMs(ms) {
     const s = ms / 1000;
-    if (s < 2) return "#43a047";   // green:         1.0–1.99s
-    if (s < 3) return "#7cb342";   // limegreen:     2.0–2.99s
-    if (s < 5) return "#fdd835";   // yellow:        3.0–4.99s
-    if (s < 8) return "#ffb300";   // yellow-orange: 5.0–7.99s
-    if (s < 11) return "#fb8c00";  // orange:        8.0–10.99s
-    return "#ff4500";              // orangered:     11s+
+    if (s < 3) return "#43a047";   // green:         1.0–2.99s
+    if (s < 4) return "#7cb342";   // limegreen:     3.0–3.99s
+    if (s < 6) return "#fdd835";   // yellow:        4.0–5.99s
+    if (s < 9) return "#ffb300";   // yellow-orange: 6.0–8.99s
+    if (s < 12) return "#fb8c00";  // orange:        9.0–11.99s
+    return "#ff4500";              // orangered:     12s+
   }
 
   // Fold this round's times into the all-time personal bests (min per
-  // cell) and into the rolling 24h log, then persist both.
+  // cell) and into the rolling 8h log, then persist both.
   function mergeRoundIntoPersonalBest() {
     times.forEach(function (t) {
       const key = t.a + "x" + t.b;
@@ -373,16 +378,29 @@
     }
   }
 
-  // Render the grid + caption for the selected mode ("all" or "24h").
+  // Render the grid + caption for the selected mode ("all", "8h" or
+  // "round"). "round" covers only the round just played (or in progress),
+  // and so is empty on a fresh page load until a question is answered.
   function applyMode(mode) {
     currentMode = mode;
-    const map = mode === "24h" ? recentBestMap() : personalBest;
+
+    let map;
+    let label;
+    if (mode === "round") {
+      map = bestMap(times);
+      label = "This round";
+    } else if (mode === "8h") {
+      map = recentBestMap();
+      label = "Last 8 hours";
+    } else {
+      map = personalBest;
+      label = "All time";
+    }
     renderGrid(map);
 
     const n = Object.keys(map).length;
     resultsSummaryEl.textContent =
-      (mode === "24h" ? "Last 24 hours" : "All time") +
-      " — best per fact (" + n + " / 144 facts)";
+      label + " — best per fact (" + n + " / 144 facts)";
 
     viewModeButtons.forEach(function (b) {
       b.classList.toggle("active", b.dataset.mode === mode);
@@ -411,14 +429,16 @@
       " · fastest " + formatSeconds(fastest.ms) +
       " · slowest " + formatSeconds(slowest.ms);
 
-    applyMode(currentMode);
+    // A finished round always lands on "This round"; the wider views
+    // stay one click away.
+    applyMode("round");
     cardEl.classList.add("wide");
     resultsEl.hidden = false;
     filterEl.hidden = false;
   }
 
-  // Show the results grid on demand (all-time bests), independent of
-  // finishing a round.
+  // Show the results grid on demand, independent of finishing a round.
+  // Keeps whichever view was last selected ("all" until a round ends).
   function showResultsPage() {
     started = false;
     gameEl.hidden = true;
@@ -429,18 +449,28 @@
     filterEl.hidden = false;
   }
 
-  function resetStats() {
-    if (!window.confirm("Clear all saved best times? This cannot be undone.")) {
+  // Clear one saved store: "8h" wipes the rolling log, "all" wipes the
+  // all-time bests. The two are independent, so clearing all-time leaves
+  // the 8h grid showing times that all-time no longer knows about until
+  // those facts are answered again.
+  function resetStats(which) {
+    const what =
+      which === "8h" ? "the last 8 hours of times" : "all-time best times";
+    if (!window.confirm("Clear " + what + "? This cannot be undone.")) {
       return;
     }
-    Object.keys(personalBest).forEach(function (k) {
-      delete personalBest[k];
-    });
-    recentLog = [];
-    savePersonalBest();
-    saveRecent();
 
-    // If the results grid is on screen, blank it out to reflect the reset.
+    if (which === "8h") {
+      recentLog = [];
+      saveRecent();
+    } else {
+      Object.keys(personalBest).forEach(function (k) {
+        delete personalBest[k];
+      });
+      savePersonalBest();
+    }
+
+    // If the results grid is on screen, redraw it to reflect the reset.
     if (!resultsEl.hidden) {
       roundSummaryEl.textContent = "";
       applyMode(currentMode);
@@ -543,7 +573,9 @@
     b.addEventListener("click", startAll144);
   });
   resetButtons.forEach(function (b) {
-    b.addEventListener("click", resetStats);
+    b.addEventListener("click", function () {
+      resetStats(b.dataset.reset);
+    });
   });
   viewResultsButtons.forEach(function (b) {
     b.addEventListener("click", showResultsPage);
